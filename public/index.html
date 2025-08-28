@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Revolt Voice Assistant - Live Demo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: #333;
+    }
+    
+    .container {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+      backdrop-filter: blur(10px);
+    }
+    
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    
+    .logo {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(45deg, #0b74de, #1e88e5);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: white;
+    }
+    
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 700;
+      background: linear-gradient(45deg, #0b74de, #1e88e5);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .subtitle {
+      font-size: 14px;
+      color: #666;
+      margin: 0;
+      font-weight: 400;
+    }
+    
+    #status {
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.3s ease;
+      min-width: 120px;
+      text-align: center;
+      border: 2px solid transparent;
+    }
+    
+    #status.ready {
+      background: #e8f5e8;
+      color: #2e7d32;
+      border-color: #4caf50;
+    }
+    
+    #status.recording {
+      background: #ffebee;
+      color: #c62828;
+      border-color: #f44336;
+      animation: pulse 1.5s infinite;
+    }
+    
+    #status.processing {
+      background: #fff3e0;
+      color: #ef6c00;
+      border-color: #ff9800;
+    }
+    
+    #status.playing {
+      background: #e3f2fd;
+      color: #1976d2;
+      border-color: #2196f3;
+    }
+    
+    #status.error {
+      background: #ffebee;
+      color: #c62828;
+      border-color: #f44336;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    
+    .controls {
+      display: flex;
+      gap: 16px;
+      margin: 24px 0;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    
+    button {
+      font-size: 16px;
+      padding: 14px 24px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 160px;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.6s ease;
+    }
+    
+    button:hover::before {
+      left: 100%;
+    }
+    
+    #talk {
+      background: linear-gradient(45deg, #0b74de, #1e88e5);
+      color: white;
+      box-shadow: 0 4px 15px rgba(11, 116, 222, 0.3);
+    }
+    
+    #talk:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(11, 116, 222, 0.4);
+    }
+    
+    #talk:active {
+      transform: translateY(0);
+    }
+    
+    #talk.recording {
+      background: linear-gradient(45deg, #dc2626, #ef4444);
+      animation: recordingPulse 1.5s infinite;
+    }
+    
+    @keyframes recordingPulse {
+      0%, 100% { box-shadow: 0 4px 15px rgba(220, 38, 38, 0.3); }
+      50% { box-shadow: 0 6px 25px rgba(220, 38, 38, 0.6); }
+    }
+    
+    #cancel {
+      background: linear-gradient(45deg, #dc2626, #ef4444);
+      color: white;
+      box-shadow: 0 4px 15px rgba(220, 38, 38, 0.3);
+    }
+    
+    #cancel:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(220, 38, 38, 0.4);
+    }
+    
+    #transcript {
+      margin-top: 24px;
+      border-radius: 12px;
+      padding: 20px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      min-height: 200px;
+      max-height: 400px;
+      overflow-y: auto;
+      font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+    }
+    
+    .transcript-header {
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: #334155;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .bubble {
+      padding: 12px 16px;
+      margin: 8px 0;
+      border-radius: 8px;
+      background: white;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      border-left: 4px solid #e2e8f0;
+      font-size: 14px;
+      line-height: 1.5;
+      transition: all 0.2s ease;
+    }
+    
+    .bubble:hover {
+      transform: translateX(2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    .bubble.user {
+      background: #eff6ff;
+      border-left-color: #3b82f6;
+    }
+    
+    .bubble.assistant {
+      background: #f0fdf4;
+      border-left-color: #10b981;
+    }
+    
+    .bubble.system {
+      background: #fef3c7;
+      border-left-color: #f59e0b;
+      font-style: italic;
+    }
+    
+    .bubble.error {
+      background: #fef2f2;
+      border-left-color: #ef4444;
+      color: #dc2626;
+    }
+    
+    .timestamp {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+    
+    .connection-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: #64748b;
+    }
+    
+    .connection-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #dc2626;
+      transition: background-color 0.3s ease;
+    }
+    
+    .connection-dot.connected {
+      background: #10b981;
+      animation: connectedPulse 2s infinite;
+    }
+    
+    @keyframes connectedPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    .help-text {
+      text-align: center;
+      color: #64748b;
+      font-size: 14px;
+      margin: 16px 0;
+      padding: 16px;
+      background: #f8fafc;
+      border-radius: 8px;
+      border: 1px dashed #cbd5e1;
+    }
+    
+    .feature-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin: 24px 0;
+    }
+    
+    .feature {
+      padding: 16px;
+      background: rgba(11, 116, 222, 0.05);
+      border-radius: 8px;
+      text-align: center;
+      border: 1px solid rgba(11, 116, 222, 0.1);
+    }
+    
+    .feature-icon {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+    
+    .feature-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #0b74de;
+    }
+    
+    .feature-desc {
+      font-size: 12px;
+      color: #64748b;
+    }
+    
+    @media (max-width: 768px) {
+      body {
+        padding: 16px;
+      }
+      
+      .container {
+        padding: 24px;
+      }
+      
+      h1 {
+        font-size: 24px;
+      }
+      
+      .controls {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      
+      button {
+        min-width: auto;
+        width: 100%;
+      }
+      
+      .feature-list {
+        grid-template-columns: 1fr;
+      }
+      
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+    
+    /* Dark theme support */
+    @media (prefers-color-scheme: dark) {
+      body {
+        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+      }
+      
+      .container {
+        background: rgba(15, 23, 42, 0.95);
+        color: #e2e8f0;
+      }
+      
+      #transcript {
+        background: #0f172a;
+        border-color: #334155;
+        color: #e2e8f0;
+      }
+      
+      .bubble {
+        background: #1e293b;
+        border-left-color: #475569;
+        color: #e2e8f0;
+      }
+      
+      .bubble.user {
+        background: #1e3a8a;
+        border-left-color: #3b82f6;
+      }
+      
+      .bubble.assistant {
+        background: #064e3b;
+        border-left-color: #10b981;
+      }
+      
+      .help-text {
+        background: #1e293b;
+        border-color: #475569;
+        color: #cbd5e1;
+      }
+      
+      .feature {
+        background: rgba(11, 116, 222, 0.1);
+        border-color: rgba(11, 116, 222, 0.2);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <div class="logo">⚡</div>
+        <div>
+          <h1>Revolt Voice Assistant</h1>
+          <p class="subtitle">Powered by Gemini Live AI</p>
+        </div>
+      </div>
+      <div class="connection-indicator">
+        <div class="connection-dot" id="connectionDot"></div>
+        <div id="status" class="ready">Ready to connect</div>
+      </div>
+    </header>
+
+    <div class="help-text">
+      <strong>🎙️ How to use:</strong> Hold the "Hold to Talk" button and speak your question about electric motorcycles, then release to get a response from your AI assistant.
+    </div>
+
+    <div class="controls">
+      <button id="talk">🎤 Hold to Talk</button>
+      <button id="cancel">🚫 Cancel</button>
+    </div>
+
+    <div class="feature-list">
+      <div class="feature">
+        <div class="feature-icon">🔊</div>
+        <div class="feature-title">Voice Interaction</div>
+        <div class="feature-desc">Natural speech input and audio responses</div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">⚡</div>
+        <div class="feature-title">Electric Vehicle Expert</div>
+        <div class="feature-desc">Specialized knowledge about Revolt Motors</div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🤖</div>
+        <div class="feature-title">AI Powered</div>
+        <div class="feature-desc">Google Gemini Live API integration</div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">💨</div>
+        <div class="feature-title">Real-time</div>
+        <div class="feature-desc">Low-latency voice conversations</div>
+      </div>
+    </div>
+
+    <section id="transcript">
+      <div class="transcript-header">
+        📝 Conversation Log
+      </div>
+    </section>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
